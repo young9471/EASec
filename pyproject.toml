@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "easec"
+version = "0.1.0"
+description = "EASec - Embodied AI Security Assessment Platform (robots, robot dogs, vehicles)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-or-later" }
+authors = [{ name = "EASec Team" }]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "pydantic>=2.5",
+  "PyYAML>=6.0",
+  "requests>=2.31",
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+ble = ["bleak>=0.22"]
+grpc = ["grpcio>=1.60", "grpcio-tools>=1.60"]
+android = ["androguard>=4.1"]
+can = ["python-can>=4.3"]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[project.scripts]
+easec = "easec.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["easec*"]
+
+[tool.setuptools.package-data]
+easec = [
+  "knowledge/packs/*.yaml",
+  "knowledge/schemas/*.json",
+  "api/static/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

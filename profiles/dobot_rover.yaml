@@ -1,0 +1,133 @@
+profile:
+  id: dobot-rover-x1
+  name: DOBOT ROVER X1 (INFFNI)
+  vendor: DOBOT
+  model: RoverX1
+  category: robot_dog
+  firmware: "controller 1.3.1.0-stable-1aa40763f-202611041836-CN / system v1.2.3 / algs 1.3.1.0"
+  hosts:
+    - 192.168.5.2
+    - 192.168.8.58
+    - 192.168.1.6
+  endpoints:
+    - name: 主 HTTP API
+      protocol: http
+      host: 192.168.8.58
+      port: 22000
+      path: /properties/snCode
+      note: 真实 API：/properties/snCode、/settings/uid、/settings/version、/connection/state、/settings/movement/actions
+      source: manual
+    - name: 媒体与日志 API
+      protocol: http
+      host: 192.168.8.58
+      port: 22001
+      note: nginx 媒体/日志服务；ROVER 1.3.1 实测 /download/logs/all 返回 404
+      source: manual
+    - name: 算法/SLAM API
+      protocol: http
+      host: 192.168.8.58
+      port: 22002
+      note: 算法/SLAM 服务；ROVER 1.3.1 实测 /algs 返回 404
+      source: manual
+    - name: go2rtc
+      protocol: http
+      host: 192.168.8.58
+      port: 1984
+      path: /api/streams
+      note: go2rtc；无凭据返回 camera1/camera2 的 RTSP/SDP/统计
+      source: manual
+    - name: 4G/云端代理
+      protocol: http
+      host: 192.168.8.58
+      port: 9628
+      path: /api/devices/ensure-intercepted
+      note: proxyIp/proxySnCode 云端代理
+      source: manual
+    - name: gRPC 控制
+      protocol: grpc
+      host: 192.168.8.58
+      port: 50051
+      note: GetAvailableMotions / ExecuteSequence / GetRobotState
+      source: manual
+    - name: 调试日志流
+      protocol: tcp-log
+      host: 192.168.8.58
+      port: 65500
+      note: 连接即输出日志/遥测（非 HTTP）；65500-65515 调试段
+      source: manual
+    - name: Modbus/TCP
+      protocol: modbus
+      host: 192.168.8.58
+      port: 502
+      note: 电机/电源控制器（只读测试）
+      source: manual
+    - name: RTSP
+      protocol: rtsp
+      host: 192.168.8.58
+      port: 8554
+      source: manual
+    - name: SSH
+      protocol: ssh
+      host: 192.168.8.58
+      port: 22
+      note: TOTP 认证（仅 banner 探测）
+      source: manual
+    - name: Telnet
+      protocol: telnet
+      host: 192.168.8.58
+      port: 23
+      note: Hexplorer 开发者镜像默认开启
+      source: manual
+  ble:
+    name: Rover
+    service_uuid: 5e5ad042-7fab-4171-ad4d-2b186455b78b
+    characteristic_uuid: 23c06070-f5f3-439c-a16a-1cca088a733e
+    frame_format: "AA55 | type | len(2,BE) | payload | CRC16-CCITT(2,BE); JSON envelope {seq,type,method,body}"
+    pairing: unknown
+    notes:
+      - 配网/UID 绑定/摇杆控制走 BLE JSON 帧
+      - 实机 BLE 测试需要蓝牙适配器与授权
+  dds:
+    enabled: true
+    domain: 0
+    multicast: 239.255.0.1
+    ports: [7400, 7401]
+    observed_topics:
+      - rt/lower/cmd
+      - rt/lower/state
+      - rt/camera/camera2/image_compressed
+      - rt/camera/camera2/image_depth
+      - rt/voice/state
+      - rt/voice/cmd
+      - rt/leds/cmd
+      - rt/software_estop/cmd
+    note: "DDS domain 0 未启用 SROS2/安全插件（Dodot 实测结论）"
+  mqtt:
+    enabled: false
+    note: "Dodot APP 未确认 MQTT broker；仅在固件中发现 paho-mqtt 依赖"
+  cloud:
+    - name: DOBOT 云 API
+      protocol: https
+      host: dobotex-api.dobot.cc
+      port: 443
+      source: apk
+    - name: SIM/流量服务
+      protocol: https
+      host: sim.eiotclub.com
+      port: 443
+      source: apk
+    - name: 激活/支付
+      protocol: https
+      host: api.showmac.cn
+      port: 443
+      source: apk
+  notes:
+    - 本 profile 由 Dodot ROVER X1 的公开/授权测试资料抽象，已移除真实凭据。
+    - 2026-11-30 实机（有线 192.168.5.2）确认：RoverX1 / SN SL62024EXE1011A47005 / controller 1.3.1.0-stable。
+    - 对应 Dodot 测试阶段：01 资产与架构、03 SDK/设备端、04 实机计划、05 RCE 实测。
+    - 实机测试前请把 hosts 改成当前设备地址，并确认授权与物理安全（抬升/清场）。
+  source:
+    derived_from: "F:\\CC-projects\\Dodot\\security_analysis（授权测试资料）"
+    sanitized: true
+    live_verified_at: "2026-11-30T15:45:00+08:00"
+    live_target: 192.168.5.2

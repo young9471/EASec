@@ -1,0 +1,50 @@
+pack:
+  id: ot-bus
+  name: OT 总线与现场总线
+  version: "1.0"
+  description: |
+    机器狗/机器人/车辆常见的 Modbus/TCP 与 CAN 总线检测。Modbus 只读设备标识与寄存器，
+    CAN 只做被动监听；不发送任何写功能码或控制帧。
+  applies_to: [robot_dog, ugv, humanoid, arm, vehicle]
+  references:
+    - "ARTEX-IOT skills/iot-protocols"
+    - "Modbus 规范 (Read Device Identification)"
+  checks:
+    - id: OT-MODBUS-001
+      title: Modbus/TCP 无认证暴露
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:L"
+      safety: read_only
+      adapter: modbus
+      techniques: [T0836, T0842]
+      description: |
+        通过 0x2B/0x0E 读取设备标识，并通过 0x03 读取少量 holding registers。
+        Modbus 没有内建认证，可达即可读；在机器人中常见于电机/电源/底盘控制器。
+        本检测绝不发送写线圈/写寄存器功能码。
+      remediation: |
+        将 Modbus 限制在内部隔离网段；使用网关做协议白名单与只读映射；对关键寄存器做冗余校验。
+      poc: modbus_identify
+      params:
+        unit_id: 1
+        timeout: 3
+        read_registers:
+          start: 0
+          count: 4
+
+    - id: OT-CAN-001
+      title: CAN 总线可被只读监听
+      severity: medium
+      cvss: "AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: can
+      techniques: [T0842]
+      description: |
+        使用 python-can 对指定 CAN 接口做只读监听（需物理接入或车辆诊断口）。
+        观察仲裁 ID 与数据帧，判断是否存在未加密的底盘/电机/车门控制流量。
+      remediation: |
+        对关键 CAN 帧使用 SecOC/消息认证；网关做 IDS 与速率限制；诊断口加物理锁。
+      params:
+        interface: socketcan
+        channel: can0
+        bitrate: 500000
+        duration: 3

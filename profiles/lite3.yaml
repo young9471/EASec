@@ -1,0 +1,43 @@
+profile:
+  id: deeprobotics-lite3
+  name: Deep Robotics Lite3
+  vendor: Deep Robotics
+  model: Lite3
+  category: robot_dog
+  hosts:
+    - 192.168.1.120
+  endpoints:
+    - name: 运动控制 UDP
+      protocol: udp
+      host: 192.168.1.120
+      port: 43893
+      note: MotionSDK 指令
+      source: manual
+    - name: 遥测 UDP
+      protocol: udp
+      host: 192.168.1.120
+      port: 43897
+      note: 状态/IMU/关节
+      source: manual
+    - name: APP 指令 UDP
+      protocol: udp
+      host: 192.168.1.120
+      port: 43899
+      source: manual
+    - name: SSH
+      protocol: ssh
+      host: 192.168.1.120
+      port: 22
+      note: 默认账号风险（审计报告）
+      source: manual
+  dds:
+    enabled: true
+    domain: 0
+    note: Lite3_ROS / ROS 2 组件未启用 SROS2
+  mqtt:
+    enabled: false
+  notes:
+    - 参考 ROS-RE/DeepRoboticsLab/AUDIT_REPORT.md：UDP 43893/43897/43899、CAN 无认证、默认 SSH。
+    - EASec 当前对 UDP 运动协议只做端口发现，主动指令测试需专用适配器与授权。
+  source:
+    derived_from: "ROS-RE\\DeepRoboticsLab\\AUDIT_REPORT.md"

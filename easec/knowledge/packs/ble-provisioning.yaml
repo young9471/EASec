@@ -1,0 +1,29 @@
+pack:
+  id: ble-provisioning
+  name: BLE 配网与近场控制
+  version: "1.0"
+  description: |
+    机器狗/机器人 APP 通常通过 BLE 完成 Wi-Fi 配网与 UID 绑定。本检测扫描广播、
+    匹配服务 UUID，并在具备蓝牙适配器时尝试读取特征值（只读）。
+  applies_to: [robot_dog, ugv, humanoid, arm, vehicle]
+  references:
+    - "Dodot dobot_rover_client/dobot_rover/ble.py"
+    - "Dodot 01_资产与架构.md (BLE provisioning)"
+  checks:
+    - id: BLE-001
+      title: BLE 配网接口缺少配对/鉴权
+      severity: high
+      cvss: "AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: ble
+      techniques: [T0842, T1011]
+      description: |
+        扫描周边 BLE 设备并匹配 profile 中的配网服务 UUID。如果无需配对即可连接并读取
+        UID/SN/Wi-Fi 配置特征，攻击者可在近场重放配网或读取设备身份。检测只读，不写入。
+      remediation: |
+        配网特征要求 LE Secure Connections 配对；写入操作增加会话 nonce 与设备确认；
+        配网完成后关闭广播。
+      poc: ble_read
+      params:
+        duration: 6
+        read: true

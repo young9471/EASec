@@ -1,0 +1,14 @@
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2.5
+PyYAML>=6.0
+requests>=2.31
+python-multipart>=0.0.9
+pytest>=8.0
+httpx>=0.27
+
+# Optional adapters (install when the corresponding hardware/feature is used)
+# bleak>=0.22          # BLE live testing
+# grpcio>=1.60         # gRPC deep invocation
+# androguard>=4.1      # Deep APK / DEX analysis
+# python-can>=4.3      # CAN bus live testing

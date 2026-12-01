@@ -1,0 +1,28 @@
+pack:
+  id: grpc-robotics
+  name: gRPC 机器人控制接口
+  version: "1.0"
+  description: |
+    机器人 SDK/APP 常用 gRPC 暴露运动、状态与急停能力。本检测先做 HTTP/2 预检，
+    若安装 grpcio 则进一步调用标准健康检查，判断是否存在未认证控制面。
+  applies_to: [robot_dog, ugv, humanoid, arm, vehicle]
+  references:
+    - "Dodot dobot_rover_client/docs/交互全过程分析.md (50051)"
+    - "ROS-RE CyberDog2 gRPC 分析"
+  checks:
+    - id: GRPC-001
+      title: gRPC 控制接口暴露
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: grpc
+      techniques: [T0866]
+      description: |
+        对目标 50051/自定义端口做 HTTP/2 预检；若 gRPC 健康检查返回 SERVING，
+        说明控制面可达且未要求传输层鉴权。EASec 不调用运动/急停方法。
+      remediation: |
+        gRPC 启用 mTLS 与 per-RPC 授权；把运动/急停方法绑定到设备配对会话；
+        暴露面限制到本地调试网段。
+      params:
+        timeout: 3
+        port: 50051

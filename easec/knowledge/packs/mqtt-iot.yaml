@@ -1,0 +1,30 @@
+pack:
+  id: mqtt-iot
+  name: MQTT 消息总线安全
+  version: "1.0"
+  description: |
+    面向机器人、机器狗、车机与 IoT 设备的 MQTT 检测：匿名连接、通配符订阅、
+    保留消息与敏感遥测泄露。只做 CONNECT/SUBSCRIBE，不发布任何消息。
+  applies_to: [robot_dog, ugv, humanoid, arm, vehicle, drone, other]
+  references:
+    - "ARTEX-IOT skills/mqtt-iov"
+    - "OWASP IoT Top 10 I1"
+  checks:
+    - id: MQTT-001
+      title: MQTT broker 允许匿名访问
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: mqtt
+      techniques: [T1071, T1040]
+      description: |
+        尝试无用户名/口令连接 MQTT broker，并订阅 # 收集短期消息。若成功，说明
+        任何同网段/可达网络的主机都能读取设备遥测，甚至向控制 topic 注入指令。
+      remediation: |
+        启用认证与 ACL；按设备/用户最小权限授权 topic；禁用匿名访问；生产环境启用 TLS。
+      poc: mqtt_anon
+      params:
+        topics: ["#"]
+        duration: 2.5
+        timeout: 3
+        force: true

@@ -1,0 +1,112 @@
+pack:
+  id: vehicle-telematics
+  name: 车联网/车机攻击面
+  version: "1.0"
+  description: |
+    面向智能网联汽车/车机/无人车的网络与服务检测：T-Box/车机管理端口、
+    远程状态 API、OTA、MQTT 遥测与 CAN 只读监听。所有主动检测都限制在授权网段。
+  applies_to: [vehicle, ugv]
+  references:
+    - "UN R155 / ISO 21434 威胁分析"
+    - "OWASP IoT Top 10"
+  checks:
+    - id: VEH-NET-001
+      title: 车机/T-Box 管理端口暴露
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N"
+      safety: read_only
+      adapter: network
+      techniques: [T1046]
+      description: |
+        扫描车机/T-Box 常见的 SSH/Telnet/HTTP/Modbus/MQTT/诊断端口，建立攻击面基线。
+      remediation: 关闭生产环境调试端口；诊断服务限制到车内网；对外仅保留 TLS 服务。
+      params:
+        timeout: 0.8
+        ports: [22, 23, 80, 443, 502, 1883, 8883, 8080, 5000, 14550]
+        highlight_ports: [22, 23, 502, 1883, 8883, 5000, 8080]
+
+    - id: VEH-MQTT-001
+      title: 车联网 MQTT 遥测未鉴权
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: mqtt
+      techniques: [T1071]
+      description: |
+        尝试匿名连接车联网 MQTT broker 并订阅通配符，读取 VIN、位置、车门/电池状态或下发控制 topic。
+      remediation: 双向 TLS + 设备证书；按 VIN/用户做 topic ACL；禁用匿名与通配符订阅。
+      poc: mqtt_anon
+      params:
+        topics: ["#"]
+        duration: 2.5
+        force: true
+
+    - id: VEH-API-001
+      title: 车辆状态 API 未授权访问
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: http
+      techniques: [T1018]
+      description: |
+        请求常见的车辆状态接口；如果返回 VIN/车速/车门/电池等字段且不需要鉴权，
+        说明对象级授权缺失或不一致。
+      remediation: 所有车辆接口强制用户/设备鉴权；按 VIN 做对象级授权；审计越权访问。
+      poc: http_unauth_read
+      params:
+        timeout: 4
+        requests:
+          - name: status
+            method: GET
+            port: 8080
+            path: /api/status
+            expect:
+              status: 200
+              body_regex: "(?i)(vin|speed|door|battery)"
+          - name: vehicle_status
+            method: GET
+            port: 8080
+            path: /api/vehicle/status
+            expect:
+              status: 200
+              body_regex: "(?i)(vin|speed|door|battery)"
+
+    - id: VEH-OTA-001
+      title: 车机 OTA 缺少签名/走明文
+      severity: high
+      cvss: "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: http
+      techniques: [T1195, T1542]
+      description: |
+        检查 OTA 元数据是否只有 MD5、是否通过 HTTP 下载、是否缺少签名校验字段。
+      remediation: 固件签名与设备端验签；HTTPS 下载；防回滚版本号与安全启动。
+      poc: ota_unsigned
+      params:
+        timeout: 4
+        requests:
+          - name: ota_check
+            method: GET
+            port: 8080
+            path: /ota/check
+            expect:
+              status: 200
+              json_has: [md5, url]
+              json_absent: [signature, signature_url, sha256]
+
+    - id: VEH-CAN-001
+      title: 车辆 CAN 总线可只读监听
+      severity: high
+      cvss: "AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: can
+      techniques: [T0842]
+      description: |
+        通过诊断口/物理接入做 CAN 只读监听，观察是否存在未认证的底盘、车门、电池控制帧。
+        不发送任何帧。
+      remediation: 关键帧启用 SecOC；网关 IDS；诊断口物理防护与鉴权。
+      params:
+        interface: socketcan
+        channel: can0
+        bitrate: 500000
+        duration: 3

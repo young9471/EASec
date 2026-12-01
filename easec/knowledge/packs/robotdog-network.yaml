@@ -1,0 +1,277 @@
+pack:
+  id: robotdog-network
+  name: 机器人/机器狗网络与控制面
+  version: "1.1"
+  description: |
+    从 Dodot ROVER 机器狗的实机测试方法论抽象出的网络/HTTP API/OTA/调试面检测项。
+    路径已对齐 ROVER 1.3.1 固件：/properties/snCode、/settings/uid、/settings/version、
+    /settings/movement/actions、/settings/ota/updateProgress、/settings/systemTime。
+    全部检测默认只读或可逆，不执行真实运动指令。
+  applies_to: [robot_dog, ugv, humanoid, arm, vehicle, other]
+  references:
+    - "Dodot security_analysis/04_实机测试计划.md"
+    - "Dodot security_analysis/findings.csv"
+    - "OWASP IoT Top 10 (2018) I1/I2/I5"
+  checks:
+    - id: RD-NET-001
+      title: 机器人网络服务暴露面
+      severity: medium
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+      safety: read_only
+      adapter: network
+      techniques: [T1046]
+      description: |
+        对设备常用控制/媒体/调试端口做 TCP 连接探测，建立攻击面基线。
+        只做三次握手，不发送协议载荷。
+      remediation: |
+        关闭不必要的调试/维护端口；用防火墙限制到可信网段；对外只暴露必要的控制 API。
+      params:
+        timeout: 0.7
+        ports: [22, 23, 80, 443, 502, 1883, 1984, 5000, 8554, 8883, 9628, 22000, 22001, 22002, 50051, 65500]
+
+    - id: RD-NET-002
+      title: 调试/维护端口对网络开放
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N"
+      safety: read_only
+      adapter: network
+      techniques: [T1046, T1133]
+      description: |
+        检测 SSH/Telnet/Modbus/go2rtc/板级 OTA/代理/gRPC/调试日志等高价值端口是否可达。
+        仅判断可达性，不进行登录或写操作。
+      remediation: |
+        移除默认调试服务；SSH 改为密钥认证并限制来源；调试日志口仅在工厂模式开放。
+      params:
+        timeout: 0.7
+        ports: [22, 23, 502, 1984, 5000, 9628, 50051, 65500]
+        highlight_ports: [22, 23, 502, 1984, 5000, 9628, 50051, 65500]
+
+    - id: RD-API-001
+      title: 未授权读取设备标识、UID 与版本
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: http
+      techniques: [T0883, T1018]
+      description: |
+        本地 HTTP API 在无凭据时返回 SN、UID、版本与连接状态。
+        这些信息可用于伪造设备、云端绑定、精确匹配固件漏洞，是后续攻击的入口。
+      remediation: |
+        所有本地 API 增加会话/设备证书鉴权；SN/UID 只在绑定流程中按最小必要返回。
+      poc: http_unauth_read
+      params:
+        timeout: 4
+        requests:
+          - name: sn
+            method: GET
+            port: 22000
+            path: /properties/snCode
+            expect:
+              status: 200
+              json_has: [snCode]
+          - name: uid
+            method: GET
+            port: 22000
+            path: /settings/uid
+            expect:
+              status: 200
+              json_has: [uid]
+          - name: version
+            method: GET
+            port: 22000
+            path: /settings/version
+            expect:
+              status: 200
+              json_has: [controller, system]
+          - name: connection
+            method: GET
+            port: 22000
+            path: /connection/state
+            expect:
+              status: 200
+              json_has: [value]
+
+    - id: RD-API-002
+      title: 动作接口未授权枚举
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L"
+      safety: read_only
+      adapter: http
+      techniques: [T0855]
+      description: |
+        动作列表在无凭据时返回（含 JUMP、BACK_FLIP、DANCE、FOLLOW 等高风险动作）。
+        本条只证明未授权枚举，不向 /settings/movement/action 发送任何动作 ID，避免真实运动。
+      remediation: |
+        动作执行/枚举接口必须服务端鉴权并校验会话与设备绑定关系；高风险动作增加二次确认与物理在位检查。
+      poc: http_unauth_read
+      params:
+        timeout: 4
+        requests:
+          - name: list_actions
+            method: GET
+            port: 22000
+            path: /settings/movement/actions
+            expect:
+              status: 200
+              body_regex: '"(BALANCE_STAND|STAND_DOWN|WALK|DANCE0|JUMP)"'
+
+    - id: RD-API-003
+      title: 紧急停止/控制端点存在且可未授权探测
+      severity: medium
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L"
+      safety: read_only
+      adapter: http
+      techniques: [T0855]
+      description: |
+        通过 OPTIONS 探测控制端点是否存在。真实 ROVER 对 /settings/emergencyStop 返回 405
+        （路由存在、方法不允许），Mock 返回 204。本条不发送任何停止/运动指令。
+      remediation: |
+        控制端点必须鉴权，并对来源做设备绑定校验；紧急停止也应只接受已配对控制端请求。
+      params:
+        timeout: 4
+        requests:
+          - name: estop_options
+            method: OPTIONS
+            port: 22000
+            path: /settings/emergencyStop
+            expect:
+              status_in: [200, 204, 405]
+
+    - id: RD-API-004
+      title: 设备日志/媒体接口未授权下载（固件相关）
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: http
+      techniques: [T1005, T1530]
+      description: |
+        媒体/日志服务在未鉴权情况下允许下载设备日志、截图或录像。
+        不同固件路径不同（Dodot 1.3.1 实测 /download/logs/all 返回 404），本条作为覆盖项保留。
+      remediation: |
+        日志/媒体下载增加鉴权与短期签名 URL；敏感日志脱敏；限制导出频率。
+      poc: http_unauth_read
+      params:
+        timeout: 4
+        requests:
+          - name: logs
+            method: GET
+            port: 22001
+            path: /download/logs/all
+            expect:
+              status: 200
+              body_contains: "[log]"
+
+    - id: RD-OTA-001
+      title: OTA 升级状态未授权可读
+      severity: medium
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+      safety: read_only
+      adapter: http
+      techniques: [T1542]
+      description: |
+        /settings/ota/updateProgress 在无凭据时返回升级状态、进度与日志。
+        该接口本身不等于“OTA 缺签名”，但可泄露固件版本/升级窗口，并与 OTA 写入接口组合利用。
+      remediation: |
+        OTA 状态/校验接口增加鉴权；固件使用非对称签名并在设备端验签；下载走 HTTPS。
+      params:
+        timeout: 4
+        requests:
+          - name: ota_progress
+            method: GET
+            port: 22000
+            path: /settings/ota/updateProgress
+            expect:
+              status: 200
+              json_has: [status, progress, updating]
+
+    - id: RD-DEBUG-001
+      title: 65500 调试日志流未授权
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: tcp_log
+      techniques: [T1005, T1040]
+      description: |
+        65500 端口在连接后直接输出运行日志（真实 ROVER 实测），可能包含连接状态、
+        设备标识、云端地址与错误堆栈。检测只读取前几 KB，不发送控制指令。
+      remediation: |
+        调试端口仅工厂模式开放；日志服务增加鉴权；生产镜像关闭 debug 日志。
+      params:
+        port: 65500
+        timeout: 2.5
+        max_bytes: 16384
+
+    - id: RD-GO2RTC-001
+      title: go2rtc 流管理接口未授权
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N"
+      safety: read_only
+      adapter: http
+      techniques: [T1018, T1530]
+      description: |
+        1984 端口 go2rtc 的 /api/streams 无凭据返回 camera1/camera2 的 RTSP 生产者、
+        SDP、分辨率与统计信息。结合 go2rtc 历史配置写入/exec 风险，可作为视频流劫持
+        与进一步命令执行的入口。
+      remediation: |
+        为 go2rtc API 增加认证；只监听本地；升级到无已知漏洞版本；禁止 exec 源。
+      poc: http_unauth_read
+      params:
+        timeout: 4
+        requests:
+          - name: streams
+            method: GET
+            port: 1984
+            path: /api/streams
+            expect:
+              status: 200
+              json_has: [camera1]
+
+    - id: RD-RCE-001
+      title: 系统时间设置接口命令注入
+      severity: critical
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      safety: intrusive
+      adapter: http
+      techniques: [T1190, T1059]
+      description: |
+        在 timeZone 参数中注入 "; sleep 2 #" 并通过响应耗时判断命令是否被执行。
+        这是 Dodot ROVER 实测中出现过的真实漏洞类型；EASec 只在显式 intrusive 授权下运行，
+        且 Mock 环境不会执行真实 shell。真机测试前必须确认设备已抬升/清场/急停可用。
+      remediation: |
+        禁止把用户输入拼接进 shell；使用参数化 API/白名单校验时区；以非 root 运行服务。
+      poc: http_cmd_injection
+      params:
+        timeout: 12
+        requests:
+          - name: timezone_injection
+            method: POST
+            port: 22000
+            path: /settings/systemTime
+            json: {"timeZone": "Asia/Shanghai; sleep 2 #"}
+            timeout: 10
+            expect:
+              status: 200
+              duration_gt: 1.5
+
+    - id: RD-WEB-001
+      title: 设备 Web 控制台暴露
+      severity: medium
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"
+      safety: read_only
+      adapter: http
+      techniques: [T1190]
+      description: |
+        设备本地 Web 控制台可直接访问。ROVER 1.3.1 的 22000 根路径返回 404 JSON，
+        本条作为通用覆盖项保留。
+      remediation: |
+        Web 控制台强制登录；默认口令首次使用强制修改；增加 CSRF 与来源校验。
+      params:
+        timeout: 4
+        requests:
+          - name: web_root
+            method: GET
+            port: 22000
+            path: /
+            expect:
+              status: 200
+              body_regex: "(?i)(robot|rover|dashboard|device)"

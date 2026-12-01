@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EASec finding",
+  "type": "object",
+  "required": ["id", "check_id", "title", "severity", "component", "status"],
+  "properties": {
+    "id": { "type": "string" },
+    "check_id": { "type": "string" },
+    "title": { "type": "string" },
+    "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+    "cvss": { "type": "string" },
+    "cvss_score": { "type": ["number", "null"] },
+    "confidence": { "enum": ["high", "medium", "low"] },
+    "status": { "enum": ["observed", "verified", "unverified", "false_positive", "risk_accepted"] },
+    "component": { "type": "string" },
+    "target": { "type": "string" },
+    "summary": { "type": "string" },
+    "details": { "type": "object" },
+    "evidence_ids": { "type": "array", "items": { "type": "string" } },
+    "remediation": { "type": "string" },
+    "references": { "type": "array", "items": { "type": "string" } },
+    "safety": { "enum": ["read_only", "reversible", "intrusive", "destructive"] },
+    "poc_template": { "type": ["string", "null"] },
+    "poc_files": { "type": "array", "items": { "type": "string" } },
+    "verification": {
+      "type": ["object", "null"],
+      "properties": {
+        "verdict": { "enum": ["confirmed", "not_confirmed", "error", "not_run"] },
+        "oracle": { "type": "object" },
+        "exit_code": { "type": ["integer", "null"] },
+        "duration_ms": { "type": "integer" }
+      },
+      "additionalProperties": true
+    },
+    "created_at": { "type": "string" }
+  },
+  "additionalProperties": true
+}

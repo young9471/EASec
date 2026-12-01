@@ -1,0 +1,41 @@
+profile:
+  id: cyberdog2
+  name: Xiaomi CyberDog 2
+  vendor: Xiaomi
+  model: CyberDog2
+  category: robot_dog
+  hosts:
+    - 192.168.8.50
+  endpoints:
+    - name: gRPC mTLS 控制
+      protocol: grpc
+      host: 192.168.8.50
+      port: 50052
+      note: cyberdog_app_dogside.proto；APP 内置共享客户端私钥
+      source: manual
+    - name: HTTP API
+      protocol: http
+      host: 192.168.8.50
+      port: 8080
+      source: manual
+    - name: SSH
+      protocol: ssh
+      host: 192.168.8.50
+      port: 22
+      source: manual
+  ble:
+    name: CyberDog
+    service_uuid: ""
+    pairing: unknown
+  dds:
+    enabled: true
+    domain: 0
+    ports: [7400, 7401]
+    note: 内部 ROS 2/DDS，需实机确认
+  mqtt:
+    enabled: false
+  notes:
+    - 参考 ROS-RE/小米 CyberDog2 报告与 testkit（gRPC mTLS、OTA 明文、日志泄露）。
+    - 共享客户端私钥意味着拿到 APP 即可与任意同型号狗建立 mTLS 会话，需重点复测。
+  source:
+    derived_from: "ROS-RE\\小米 CyberDog2_APP_脆弱性分析报告.md"

@@ -1,0 +1,38 @@
+profile:
+  id: generic-ugv
+  name: 通用无人车/UGV
+  vendor: unknown
+  model: UGV
+  category: ugv
+  endpoints:
+    - name: 车体 HTTP API
+      protocol: http
+      host: 192.168.1.100
+      port: 8080
+      source: manual
+    - name: MQTT
+      protocol: mqtt
+      host: 192.168.1.100
+      port: 1883
+      source: manual
+    - name: RTSP
+      protocol: rtsp
+      host: 192.168.1.100
+      port: 8554
+      source: manual
+    - name: SSH
+      protocol: ssh
+      host: 192.168.1.100
+      port: 22
+      source: manual
+  dds:
+    enabled: true
+    domain: 0
+  mqtt:
+    enabled: true
+    host: 192.168.1.100
+    port: 1883
+  notes:
+    - 通用模板：按实际设备替换 hosts/端口后使用。
+  source:
+    derived_from: "generic"

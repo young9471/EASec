@@ -1,0 +1,31 @@
+pack:
+  id: ros2-dds
+  name: ROS 2 / DDS 通信安全
+  version: "1.0"
+  description: |
+    被动监听 DDS/RTPS 发现流量，识别 participant、vendor 与 topic 线索，判断是否存在
+    未启用 SROS2/安全插件的控制与传感器 topic。只监听，不加入 DDS 域、不发布消息。
+  applies_to: [robot_dog, ugv, humanoid, arm, drone, vehicle]
+  references:
+    - "Dodot security_analysis/05_RCE实测报告.md (DDS domain 0)"
+    - "DDS Security / SROS2 规范"
+  checks:
+    - id: ROS2-DDS-001
+      title: DDS/RTPS domain 暴露且无安全防护
+      severity: high
+      cvss: "AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: dds
+      techniques: [T1040, T0842]
+      description: |
+        在 DDS domain 0 观察到 RTPS 发现流量，包含 participant 与 topic 线索。
+        若未启用 DDS Security（身份认证、加密、访问控制），攻击者可订阅相机/IMU/电机状态，
+        甚至向 rt/lower/cmd 等控制 topic 发布伪造指令。
+      remediation: |
+        启用 SROS2 / DDS Security：为每个节点签发证书、开启加密与 topic 访问控制；
+        将控制域与感知域隔离；关闭不必要的域内发现。
+      poc: dds_passive
+      params:
+        duration: 4
+        ports: [7400]
+        force: true

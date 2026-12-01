@@ -1,0 +1,38 @@
+profile:
+  id: generic-vehicle-tbox
+  name: 通用车机/T-Box
+  vendor: unknown
+  model: T-Box
+  category: vehicle
+  endpoints:
+    - name: 车机 HTTP API
+      protocol: http
+      host: 192.168.1.50
+      port: 8080
+      source: manual
+    - name: MQTT 遥测
+      protocol: mqtt
+      host: 192.168.1.50
+      port: 1883
+      source: manual
+    - name: Modbus/TCP
+      protocol: modbus
+      host: 192.168.1.50
+      port: 502
+      source: manual
+    - name: SSH
+      protocol: ssh
+      host: 192.168.1.50
+      port: 22
+      source: manual
+  mqtt:
+    enabled: true
+    host: 192.168.1.50
+    port: 1883
+  dds:
+    enabled: false
+  notes:
+    - 车联网模板：适用于 T-Box/车机/网关；云端接口需单独加入 cloud 并明确授权。
+    - CAN 检测需物理诊断口与 python-can 适配器。
+  source:
+    derived_from: "generic"

@@ -1,0 +1,38 @@
+pack:
+  id: android-live
+  name: APP 动态分析（ADB）
+  version: "1.0"
+  description: |
+    通过 adb 对已连接手机做只读动态检查：设备属性、目标 APP 是否 debuggable、
+    run-as 是否可用、logcat 是否泄露 token/SN/口令。不安装、不注入、不修改应用。
+  applies_to: [robot_dog, ugv, humanoid, arm, vehicle, drone, other]
+  references:
+    - "OWASP MASTG"
+  checks:
+    - id: AND-LIVE-001
+      title: 目标 APP 为 debuggable 且可 run-as
+      severity: high
+      cvss: "AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+      safety: read_only
+      adapter: android
+      techniques: [T1409]
+      description: |
+        在已授权的测试手机上检查目标包是否 debuggable，并执行 run-as 只读验证。
+        成功说明应用私有目录（token、设备配置、日志）可被物理接触者读取。
+      remediation: 发布版关闭 debuggable；敏感数据使用 Keystore；检测 root/调试状态。
+      params:
+        action: debuggable_check
+
+    - id: AND-LIVE-002
+      title: logcat 泄露敏感信息
+      severity: medium
+      cvss: "AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: android
+      techniques: [T1005]
+      description: |
+        读取最近 logcat，扫描 token、密码、SN、ICCID、云端地址等敏感字段（输出已脱敏）。
+      remediation: 生产包关闭 verbose/debug 日志；日志脱敏；禁止打印鉴权与设备身份。
+      params:
+        action: logcat_scan
+        lines: 400

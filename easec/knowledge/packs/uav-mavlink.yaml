@@ -1,0 +1,28 @@
+pack:
+  id: uav-mavlink
+  name: 无人机/无人车 MAVLink 链路
+  version: "1.0"
+  description: |
+    对使用 MAVLink 的无人机、无人车与机器人做被动遥测监听，识别 sysid/compid、
+    autopilot 与签名状态。不发送任何 MAVLink 指令。
+  applies_to: [drone, vehicle, ugv, robot_dog]
+  references:
+    - "MAVLink 2 规范"
+    - "具身智能安全研究课题 R4 (PX4/MAVLink)"
+  checks:
+    - id: UAV-MAV-001
+      title: MAVLink 遥测链路未认证/未签名
+      severity: high
+      cvss: "AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: mavlink
+      techniques: [T1040, T0855]
+      description: |
+        在 UDP 14550 等常用端口被动捕获 MAVLink 心跳。若链路未启用签名，
+        攻击者可注入 MAVLink 指令（需进一步授权验证），或读取位置、姿态与任务信息。
+      remediation: |
+        启用 MAVLink 2 签名（MAVLink2 signing）；把遥测限制在加密链路；
+        地面站与飞控做双向身份绑定。
+      params:
+        port: 14550
+        duration: 4

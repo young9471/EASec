@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Local runtime / evidence
+/runs/
+/tasks/
+*.pcap
+*.jsonl
+*.db
+*.sqlite
+*.log
+.env
+.env.*
+config.json
+config.local.json
+jwt.key
+
+# Toolchains and build outputs
+/tools/
+third_party/ARTEX-IOT/dist/
+third_party/ARTEX-IOT/server/webui/dist/
+third_party/ARTEX-IOT/web/node_modules/
+third_party/ARTEX-IOT/web/.next/
+third_party/ARTEX-IOT/web/out/
+third_party/ARTEX-IOT/web/tsconfig.tsbuildinfo
+third_party/ARTEX-IOT/web/next-env.d.ts
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

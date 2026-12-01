@@ -1,0 +1,99 @@
+pack:
+  id: app-static
+  name: 设备 APP 静态逆向
+  version: "1.0"
+  description: |
+    EASec 的 APK 静态分析阶段自动产出这些发现：Manifest 安全标志、导出组件、
+    硬编码凭据、TLS 校验绕过、明文接口、本地协议端口、BLE UUID、云端接口清单。
+    检测过程不执行 APP 代码。
+  applies_to: [robot_dog, ugv, humanoid, arm, vehicle, drone, other]
+  references:
+    - "Dodot security_analysis/02_APP逆向报告.md"
+    - "OWASP MASVS-STORAGE / MASVS-NETWORK"
+  checks:
+    - id: APP-STATIC-001
+      title: APP 开启 android:debuggable
+      severity: high
+      cvss: "AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+      safety: read_only
+      adapter: static
+      description: 发布版 APK 允许调试，物理接触者可用 adb run-as 读取私有数据或注入代码。
+      remediation: 移除 android:debuggable，使用 release 签名构建，并在 CI 中检查 Manifest。
+
+    - id: APP-STATIC-002
+      title: APP 允许 adb backup
+      severity: medium
+      cvss: "AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: static
+      description: android:allowBackup=true 会把应用私有数据纳入备份，物理接触者可导出 token 与设备配置。
+      remediation: 设置 android:allowBackup=false；对本地敏感数据使用 Keystore 加密。
+
+    - id: APP-STATIC-003
+      title: APP 允许明文 HTTP 流量
+      severity: medium
+      cvss: "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: static
+      description: usesCleartextTraffic=true，设备控制/云端接口可能以明文传输，易被同网段劫持。
+      remediation: 启用 networkSecurityConfig，只允许必要域名的明文流量；服务端强制 HTTPS。
+
+    - id: APP-STATIC-004
+      title: APP 存在导出组件
+      severity: medium
+      cvss: "AV:L/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"
+      safety: read_only
+      adapter: static
+      description: 显式导出的 Activity/Service/Receiver/Provider 可被第三方 APP 直接调用，可能绕过登录或触发敏感逻辑。
+      remediation: 非必要组件设置 android:exported=false；导出组件增加权限与调用方校验。
+
+    - id: APP-STATIC-005
+      title: APP 内硬编码凭据/密钥
+      severity: high
+      cvss: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: static
+      description: 静态扫描发现私钥、云 API Key、默认口令或 TOTP 种子等凭据（报告中已脱敏）。
+      remediation: 移除客户端硬编码密钥；改用短期令牌/设备证书；轮换已泄露凭据并审计调用来源。
+
+    - id: APP-STATIC-006
+      title: APP 存在 TLS 校验绕过实现
+      severity: high
+      cvss: "AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      safety: read_only
+      adapter: static
+      description: 发现 TrustManager/HostnameVerifier 绕过标志，可配合中间人代理解密控制与云端流量。
+      remediation: 移除信任所有证书的实现；启用证书固定并校验主机名。
+
+    - id: APP-STATIC-007
+      title: APP 使用明文 HTTP 接口
+      severity: medium
+      cvss: "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      safety: read_only
+      adapter: static
+      description: APP 内存在 http:// 接口，可能泄露设备标识、令牌或控制指令。
+      remediation: 全部改为 HTTPS；敏感接口增加签名与防重放。
+
+    - id: APP-STATIC-008
+      title: APP 暴露的设备协议攻击面
+      severity: info
+      safety: read_only
+      adapter: static
+      description: 从 APP 中提取到本地端口、BLE UUID、DDS/gRPC 等协议线索，已写入设备 profile 供在线评估。
+      remediation: 结合实机扫描确认暴露面，关闭不必要的调试/维护端口。
+
+    - id: APP-STATIC-009
+      title: APP 云端接口清单
+      severity: info
+      safety: read_only
+      adapter: static
+      description: 提取到云端/第三方主机清单，作为授权范围内的 API 安全测试入口。
+      remediation: 云端接口实施对象级授权、速率限制与密钥轮换。
+
+    - id: APP-STATIC-010
+      title: APP 申请敏感权限
+      severity: info
+      safety: read_only
+      adapter: static
+      description: 申请了读取手机状态、位置、存储、相机、麦克风等敏感权限，需核对最小权限原则。
+      remediation: 按最小权限裁剪；运行时解释用途；敏感权限与功能绑定。

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "easec": {
+      "type": "http",
+      "url": "http://127.0.0.1:8099/mcp",
+      "headers": {
+        "Authorization": "Bearer ${EASEC_API_TOKEN}"
+      },
+      "description": "EASec embodied-AI security assessment tools (APK, robot protocols, PoC verification, reports)"
+    }
+  }
+}

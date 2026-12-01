@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="EASec 具身智能安全评估平台">
+  <defs>
+    <linearGradient id="easec-logo-gradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <path d="M256 38l104 41v84c0 76-45 125-104 147-59-22-104-71-104-147V79z" fill="none" stroke="url(#easec-logo-gradient)" stroke-width="16"/>
+  <path d="M204 124h104v24h-76v30h64v24h-64v30h78v24H204z" fill="#0f172a"/>
+  <circle cx="212" cy="294" r="8" fill="#22d3ee"/>
+  <circle cx="256" cy="294" r="8" fill="#22d3ee"/>
+  <circle cx="300" cy="294" r="8" fill="#22d3ee"/>
+  <text x="256" y="388" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="88" font-weight="700" fill="#0f172a" letter-spacing="-2">EASec</text>
+  <text x="256" y="432" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="20" font-weight="600" fill="#64748b" letter-spacing="6">EMBODIED AI SECURITY</text>
+</svg>
